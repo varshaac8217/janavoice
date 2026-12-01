@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JanaVoice</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7fb;--sf:#fff;--tx:#161b33;--mu:#5b6280;--pr:#26337a;--on:#fff;--ac:#f2a900;--ok:#1d7a4a;--er:#b3261e;--bd:#d9dcea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10142a;--sf:#1a2040;--tx:#eef0fb;--mu:#a3a9c9;--pr:#8e9cff;--on:#10142a;--ac:#ffc533;--ok:#5fd394;--er:#ff8a80;--bd:#303863;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10142a;--sf:#1a2040;--tx:#eef0fb;--mu:#a3a9c9;--pr:#8e9cff;--on:#10142a;--ac:#ffc533;--ok:#5fd394;--er:#ff8a80;--bd:#303863;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.5 "Noto Sans","Noto Sans Kannada","Noto Sans Devanagari",system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:26px;margin:4px 0 0;color:var(--pr)}h2{font-size:18px;margin:0 0 8px}
+.tag{color:var(--mu);margin:0 0 14px;font-size:15px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;min-height:48px;border-radius:12px;border:2px solid var(--pr);background:var(--sf);color:var(--pr);padding:8px 16px;font-weight:600;cursor:pointer}
+button.p{background:var(--pr);color:var(--on)}button.ok{background:var(--ok);border-color:var(--ok);color:#fff}button.no{border-color:var(--er);color:var(--er)}
+button[aria-pressed=true]{background:var(--pr);color:var(--on)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.langs button{flex:1}
+#mic{display:block;margin:18px auto 6px;width:116px;height:116px;border-radius:50%;background:var(--pr);color:var(--on);border:6px solid var(--ac);font-size:40px;padding:0}
+#mic.on{background:var(--er);border-color:var(--er);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(179,38,30,.25)}}
+@media (prefers-reduced-motion:reduce){#mic.on{animation:none}}
+#status{text-align:center;color:var(--mu);min-height:26px;margin:0}
+.bot{border-left:5px solid var(--ac)}.me{border-left:5px solid var(--pr)}
+.msg{font-size:18px;margin:0}.lbl{color:var(--mu);font-size:14px;margin:0 0 2px}
+#err{display:none;background:var(--er);color:#fff;border-radius:10px;padding:10px 12px;margin:10px 0}
+.spin{display:none;width:20px;height:20px;border:3px solid var(--bd);border-top-color:var(--pr);border-radius:50%;animation:sp .8s linear infinite;margin:0 auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+dl{margin:0}dt{color:var(--mu);font-size:14px}dd{margin:0 0 8px;font-weight:600}
+input,textarea{font:inherit;width:100%;padding:10px;border-radius:10px;border:2px solid var(--bd);background:var(--bg);color:var(--tx)}
+.ref{font-size:24px;font-weight:700;color:var(--ok);letter-spacing:1px}
+.demo{background:var(--ac);color:#161b33;border-radius:8px;padding:6px 10px;font-weight:600;font-size:14px;display:inline-block}
+.hide{display:none}
+.item{border-top:1px solid var(--bd);padding:8px 0}.item:first-child{border-top:0}
+.nav{display:flex;gap:8px;margin-bottom:8px}.nav button{flex:1}
+</style>
+</head>
+<body>
+<main>
+<h1>JanaVoice</h1>
+<p class="tag" id="tag">Speak your civic complaint. We type it for you.</p>
+<div class="nav"><button id="tabTalk" aria-pressed="true">Talk</button><button id="tabStat" aria-pressed="false">My complaints</button></div>
+
+<section id="talk">
+ <div class="card" id="langCard">
+  <h2 id="langQ">Choose your language · ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ · भाषा चुनें</h2>
+  <div class="row langs">
+   <button data-l="kn">ಕನ್ನಡ</button><button data-l="hi">हिन्दी</button><button data-l="en">English</button>
+  </div>
+ </div>
+ <div class="card bot"><p class="lbl" id="lblBot">Assistant</p><p class="msg" id="bot">Tap a language to begin.</p></div>
+ <button id="mic" aria-label="Tap to speak" disabled>🎤</button>
+ <p id="status" aria-live="polite"></p>
+ <div class="spin" id="spin" role="status" aria-label="Loading"></div>
+ <div id="err" role="alert"></div>
+ <div class="card me hide" id="meCard"><p class="lbl" id="lblMe">You said</p><p class="msg" id="me"></p></div>
+
+ <div class="card hide" id="extra"><h2 id="xH">Add location and photo</h2><div class="row"><button id="gps">📍 Use my GPS</button><button id="picB">📷 Add photo</button><input type="file" id="pic" accept="image/*" capture="environment" class="hide"></div><p id="gpsM" class="lbl" aria-live="polite"></p><img id="prev" alt="Complaint photo preview" class="hide" style="max-width:100%;border-radius:10px;margin-top:8px"></div>
+ <div class="card hide" id="sum">
+  <h2 id="sumH">Your complaint</h2>
+  <dl><dt id="dC">Issue</dt><dd id="vC"></dd><dt id="dL">Location</dt><dd id="vL"></dd><dt id="dD">Details</dt><dd id="vD"></dd></dl>
+  <div class="row"><button class="ok" id="yes">Yes, submit</button><button class="no" id="no">No, change</button><button id="again">🔊</button></div>
+ </div>
+
+ <div class="card hide" id="done">
+  <span class="demo" id="demoTag">DEMO ONLY – not an official complaint number</span>
+  <p class="lbl" id="refL" style="margin-top:10px">Reference</p><div class="ref" id="ref"></div>
+  <p id="doneM"></p><button class="ok" id="wa">Share on WhatsApp</button><label class="lbl" for="wan" id="wanL" style="display:block;margin-top:10px">WhatsApp number (optional, with country code)</label><input id="wan" inputmode="tel" placeholder="91XXXXXXXXXX"><p></p><button class="p" id="newC">Report another problem</button>
+ </div>
+
+ <div class="card" id="typeCard">
+  <h2 id="typeH">Or type instead</h2>
+  <div class="row"><input id="txt" aria-label="Type here" autocomplete="off" style="flex:1"><button class="p" id="send">Send</button></div>
+ </div>
+</section>
+
+<section id="stat" class="hide"><div class="card" id="list"></div></section>
+</main>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+var LOC={kn:"kn-IN",hi:"hi-IN",en:"en-IN"};
+var T={
+kn:{tag:"ನಿಮ್ಮ ದೂರನ್ನು ಮಾತನಾಡಿ ಹೇಳಿ. ನಾವು ಬರೆಯುತ್ತೇವೆ.",askP:"ನಮಸ್ಕಾರ! ನಿಮ್ಮ ಸಮಸ್ಯೆ ಏನು? ಮೈಕ್ ಒತ್ತಿ ಮಾತನಾಡಿ. ಉದಾಹರಣೆಗೆ: ನನ್ನ ಮನೆ ಹತ್ತಿರ ರಸ್ತೆಯಲ್ಲಿ ಗುಂಡಿ ಇದೆ.",askL:"ಈ ಸಮಸ್ಯೆ ಎಲ್ಲಿದೆ? ರಸ್ತೆ, ಬಡಾವಣೆ ಅಥವಾ ಹತ್ತಿರದ ಗುರುತು ಹೇಳಿ.",askD:"ಇನ್ನೇನಾದರೂ ವಿವರ ಇದೆಯೇ? ಉದಾಹರಣೆಗೆ ಗುಂಡಿ ಎಷ್ಟು ದೊಡ್ಡದು. ಇಲ್ಲದಿದ್ದರೆ, ಇಲ್ಲ ಎನ್ನಿ.",retry:"ಕ್ಷಮಿಸಿ, ನನಗೆ ಅರ್ಥವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಇನ್ನೊಮ್ಮೆ ಹೇಳಿ.",noLoc:"ಸ್ಥಳ ಬೇಕು. ದಯವಿಟ್ಟು ಸ್ಥಳ ಹೇಳಿ.",read:function(c,l,d){return "ನಿಮ್ಮ ದೂರು: "+c+". ಸ್ಥಳ: "+l+". ವಿವರ: "+d+". ಇದು ಸರಿಯೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎನ್ನಿ."},askAgain:"ಸರಿ, ಸಮಸ್ಯೆಯನ್ನು ಮತ್ತೊಮ್ಮೆ ಹೇಳಿ.",yn:"ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎನ್ನಿ.",saved:"ನಿಮ್ಮ ದೂರು ದಾಖಲಾಗಿದೆ (ಡೆಮೊ). ನಿಮ್ಮ ಡೆಮೊ ಸಂಖ್ಯೆ: ",nomic:"ಮೈಕ್ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.",listen:"ಕೇಳುತ್ತಿದ್ದೇನೆ…",tap:"ಮಾತನಾಡಲು ಒತ್ತಿ",yes:"ಹೌದು, ಸಲ್ಲಿಸಿ",no:"ಇಲ್ಲ, ಬದಲಿಸಿ",sum:"ನಿಮ್ಮ ದೂರು",dC:"ಸಮಸ್ಯೆ",dL:"ಸ್ಥಳ",dD:"ವಿವರ",you:"ನೀವು ಹೇಳಿದ್ದು",bot:"ಸಹಾಯಕ",type:"ಅಥವಾ ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ",send:"ಕಳುಹಿಸಿ",demo:"ಡೆಮೊ ಮಾತ್ರ – ಅಧಿಕೃತ ದೂರು ಸಂಖ್ಯೆ ಅಲ್ಲ",ref:"ಡೆಮೊ ಸಂಖ್ಯೆ",done:"ಇದು ಪ್ರಯೋಗ ಮಾತ್ರ. ಸರ್ಕಾರಕ್ಕೆ ಕಳುಹಿಸಲಾಗಿಲ್ಲ.",newC:"ಮತ್ತೊಂದು ಸಮಸ್ಯೆ ವರದಿ ಮಾಡಿ",talk:"ಮಾತು",st:"ನನ್ನ ದೂರುಗಳು",none:"ಇನ್ನೂ ದೂರುಗಳಿಲ್ಲ.",stN:"ಸ್ಥಿತಿ: ಡೆಮೊ – ಸ್ವೀಕರಿಸಲಾಗಿದೆ",none2:"ಇಲ್ಲ",cat:{road:"ರಸ್ತೆ ಹಾನಿ / ಗುಂಡಿ",garbage:"ಕಸ ಸಂಗ್ರಹಣೆ",water:"ನೀರು ಸರಬರಾಜು",light:"ಬೀದಿ ದೀಪ",drain:"ಚರಂಡಿ / ಒಳಚರಂಡಿ",other:"ಇತರೆ ಸಮಸ್ಯೆ"}},
+hi:{tag:"अपनी शिकायत बोलकर बताइए। हम लिख देंगे।",askP:"नमस्ते! आपकी समस्या क्या है? माइक दबाकर बोलिए। जैसे: मेरे घर के पास सड़क पर गड्ढा है।",askL:"यह समस्या कहाँ है? सड़क, मोहल्ला या पास की कोई पहचान बताइए।",askD:"क्या कोई और जानकारी है? जैसे गड्ढा कितना बड़ा है। नहीं हो तो नहीं कहिए।",retry:"माफ़ कीजिए, मैं समझ नहीं पाया। कृपया फिर से बोलिए।",noLoc:"जगह बताना ज़रूरी है। कृपया जगह बताइए।",read:function(c,l,d){return "आपकी शिकायत: "+c+"। जगह: "+l+"। विवरण: "+d+"। क्या यह सही है? हाँ या नहीं कहिए।"},askAgain:"ठीक है, समस्या फिर से बताइए।",yn:"कृपया हाँ या नहीं कहिए।",saved:"आपकी शिकायत दर्ज हो गई (डेमो)। आपका डेमो नंबर: ",nomic:"माइक उपलब्ध नहीं है। कृपया नीचे टाइप कीजिए।",listen:"सुन रहा हूँ…",tap:"बोलने के लिए दबाएँ",yes:"हाँ, जमा करें",no:"नहीं, बदलें",sum:"आपकी शिकायत",dC:"समस्या",dL:"जगह",dD:"विवरण",you:"आपने कहा",bot:"सहायक",type:"या यहाँ टाइप करें",send:"भेजें",demo:"केवल डेमो – आधिकारिक शिकायत संख्या नहीं",ref:"डेमो संख्या",done:"यह केवल प्रोटोटाइप है। सरकार को नहीं भेजा गया।",newC:"एक और समस्या बताएँ",talk:"बोलें",st:"मेरी शिकायतें",none:"अभी कोई शिकायत नहीं।",stN:"स्थिति: डेमो – प्राप्त",none2:"कोई नहीं",cat:{road:"सड़क खराब / गड्ढा",garbage:"कचरा संग्रह",water:"पानी की आपूर्ति",light:"स्ट्रीट लाइट",drain:"नाली / सीवर",other:"अन्य समस्या"}},
+en:{tag:"Speak your civic complaint. We type it for you.",askP:"Hello! What is the problem? Tap the microphone and speak. For example: there is a large pothole near my house.",askL:"Where is this problem? Say the street, area or a nearby landmark.",askD:"Any more details, such as how big the pothole is? If not, say no.",retry:"Sorry, I did not understand. Please say that again.",noLoc:"I need the location. Please tell me where it is.",read:function(c,l,d){return "Your complaint: "+c+". Location: "+l+". Details: "+d+". Is this correct? Say yes or no."},askAgain:"Okay, please describe the problem again.",yn:"Please say yes or no.",saved:"Your complaint is recorded (demo). Your demo number is ",nomic:"Microphone unavailable. Please type below.",listen:"Listening…",tap:"Tap to speak",yes:"Yes, submit",no:"No, change",sum:"Your complaint",dC:"Issue",dL:"Location",dD:"Details",you:"You said",bot:"Assistant",type:"Or type instead",send:"Send",demo:"DEMO ONLY – not an official complaint number",ref:"Demo reference",done:"This is a prototype. Nothing was sent to the government.",newC:"Report another problem",talk:"Talk",st:"My complaints",none:"No complaints yet.",stN:"Status: Demo – received",none2:"none",cat:{road:"Road damage / pothole",garbage:"Garbage collection",water:"Water supply",light:"Street light",drain:"Drain / sewage",other:"Other civic issue"}}};
+var KW={road:["pothole","road","gadde","ಗುಂಡಿ","ರಸ್ತೆ","गड्ढा","सड़क","sadak","rasthe","gundi"],garbage:["garbage","waste","trash","kasa","ಕಸ","कचरा","कूड़ा","kachra"],water:["water","tap","leak","neeru","ನೀರು","पानी","paani","pani","nal"],light:["light","lamp","bulb","ದೀಪ","बत्ती","लाइट","deepa","dipa"],drain:["drain","sewage","sewer","gutter","ಚರಂಡಿ","नाली","सीवर","charandi","naali"]};
+var YES=["yes","yeah","yep","ok","okay","correct","right","submit","haudu","houdu","sari","ಹೌದು","ಸರಿ","हाँ","हां","हा","सही","ठीक","जमा"];
+var NO=["no","nope","wrong","change","illa","beda","ಇಲ್ಲ","ಬೇಡ","ತಪ್ಪು","नहीं","नही","ना","गलत","बदल"];
+var L=null,step="idle",C={cat:"",prob:"",loc:"",det:""},fails=0,rec=null,listening=false,speaking=false,lastRec=null;
+var X={
+kn:{xH:"ಸ್ಥಳ ಮತ್ತು ಫೋಟೋ ಸೇರಿಸಿ",gps:"📍 ನನ್ನ GPS ಬಳಸಿ",pic:"📷 ಫೋಟೋ ಸೇರಿಸಿ",wa:"WhatsApp ನಲ್ಲಿ ಹಂಚಿ",wan:"WhatsApp ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ, ದೇಶ ಕೋಡ್ ಸಹಿತ)",gpsWait:"ಸ್ಥಳ ಹುಡುಕುತ್ತಿದ್ದೇನೆ…",gpsLoc:"ನನ್ನ GPS ಸ್ಥಳ",nogps:"GPS ಲಭ್ಯವಿಲ್ಲ. ಸ್ಥಳವನ್ನು ಮಾತನಾಡಿ ಹೇಳಿ.",gpsDeny:"GPS ಅನುಮತಿ ನೀಡಿಲ್ಲ. ಸ್ಥಳವನ್ನು ಮಾತನಾಡಿ ಹೇಳಿ.",photoNote:"ಫೋಟೋ ಲಿಂಕ್ ಮೂಲಕ ಹೋಗುವುದಿಲ್ಲ. WhatsApp ನಲ್ಲಿ ಕೈಯಾರೆ ಜೋಡಿಸಿ.",waMsg:function(c,p,l,d,g,r){return "ಡೆಮೊ ದೂರು (JanaVoice) "+r+"\nಸಮಸ್ಯೆ: "+c+" – "+p+"\nಸ್ಥಳ: "+l+(g?"\nನಕ್ಷೆ: https://maps.google.com/?q="+g.lat+","+g.lng:"")+"\nವಿವರ: "+d}},
+hi:{xH:"जगह और फोटो जोड़ें",gps:"📍 मेरा GPS इस्तेमाल करें",pic:"📷 फोटो जोड़ें",wa:"WhatsApp पर भेजें",wan:"WhatsApp नंबर (वैकल्पिक, देश कोड सहित)",gpsWait:"जगह ढूँढ रहा हूँ…",gpsLoc:"मेरी GPS लोकेशन",nogps:"GPS उपलब्ध नहीं है। जगह बोलकर बताइए।",gpsDeny:"GPS की अनुमति नहीं दी गई। जगह बोलकर बताइए।",photoNote:"फोटो लिंक से नहीं जा सकती। WhatsApp में हाथ से जोड़ें।",waMsg:function(c,p,l,d,g,r){return "डेमो शिकायत (JanaVoice) "+r+"\nसमस्या: "+c+" – "+p+"\nजगह: "+l+(g?"\nनक्शा: https://maps.google.com/?q="+g.lat+","+g.lng:"")+"\nविवरण: "+d}},
+en:{xH:"Add location and photo",gps:"📍 Use my GPS",pic:"📷 Add photo",wa:"Share on WhatsApp",wan:"WhatsApp number (optional, with country code)",gpsWait:"Finding your location…",gpsLoc:"My GPS location",nogps:"GPS is unavailable. Please say the location instead.",gpsDeny:"GPS permission was denied. Please say the location instead.",photoNote:"A photo cannot travel in a link. Attach it by hand in WhatsApp.",waMsg:function(c,p,l,d,g,r){return "DEMO complaint (JanaVoice) "+r+"\nIssue: "+c+" – "+p+"\nLocation: "+l+(g?"\nMap: https://maps.google.com/?q="+g.lat+","+g.lng:"")+"\nDetails: "+d}}};
+function has(t,a){t=t.toLowerCase();for(var i=0;i<a.length;i++)if(t.indexOf(a[i])>-1)return true;return false}
+function wordIn(t,a){var w=t.toLowerCase().replace(/[.,!?।]/g," ").split(/\s+/);for(var i=0;i<a.length;i++)if(w.indexOf(a[i])>-1)return true;return false}
+function cat(t){for(var k in KW)if(has(t,KW[k]))return k;return "other"}
+function err(m){var e=$("err");e.textContent=m||"";e.style.display=m?"block":"none"}
+function say(m){$("bot").textContent=m;if(!("speechSynthesis" in window))return Promise.resolve();return new Promise(function(r){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(m);u.lang=LOC[L||"en"];u.rate=.9;speaking=true;u.onend=u.onerror=function(){speaking=false;r()};speechSynthesis.speak(u)}catch(x){speaking=false;r()}})}
+function ui(){var t=T[L];$("tag").textContent=t.tag;$("lblBot").textContent=t.bot;$("lblMe").textContent=t.you;$("sumH").textContent=t.sum;$("dC").textContent=t.dC;$("dL").textContent=t.dL;$("dD").textContent=t.dD;$("yes").textContent=t.yes;$("no").textContent=t.no;$("typeH").textContent=t.type;$("send").textContent=t.send;$("demoTag").textContent=t.demo;$("refL").textContent=t.ref;$("doneM").textContent=t.done;$("newC").textContent=t.newC;$("tabTalk").textContent=t.talk;var x=X[L];$("xH").textContent=x.xH;$("gps").textContent=x.gps;$("picB").textContent=x.pic;$("wa").textContent=x.wa;$("wanL").textContent=x.wan;$("tabStat").textContent=t.st;$("status").textContent=t.tap;$("mic").setAttribute("aria-label",t.tap);document.documentElement.lang=L}
+function pickLang(l){L=l;ui();$("langCard").classList.add("hide");$("mic").disabled=false;start()}
+function start(){C={cat:"",prob:"",loc:"",det:"",gps:null,photo:null,thumb:null};fails=0;$("extra").classList.add("hide");$("prev").classList.add("hide");$("gpsM").textContent="";["sum","done","meCard"].forEach(function(i){$(i).classList.add("hide")});step="problem";ask(T[L].askP)}
+function ask(m){err("");say(m).then(function(){if(SR&&step!=="idle"&&step!=="done")listen()})}
+function listen(){if(!SR){$("status").textContent=T[L].nomic;return}if(listening)return;try{speechSynthesis.cancel()}catch(x){}
+ rec=new SR();rec.lang=LOC[L];rec.interimResults=false;rec.maxAlternatives=1;var got=false;
+ rec.onstart=function(){listening=true;$("mic").classList.add("on");$("status").textContent=T[L].listen};
+ rec.onresult=function(e){got=true;var t=e.results[0][0].transcript.trim();handle(t)};
+ rec.onerror=function(e){if(e.error==="not-allowed"||e.error==="service-not-allowed"){err(T[L].nomic);SR=null;$("typeCard").scrollIntoView()}else if(e.error==="network"){err("Network error. Please type instead.")}};
+ rec.onend=function(){listening=false;$("mic").classList.remove("on");$("status").textContent=T[L].tap;if(!got&&step!=="idle"&&step!=="done"){retry()}};
+ try{rec.start()}catch(x){listening=false}}
+function retry(){fails++;if(fails>=3){err(T[L].nomic);return}say(T[L].retry).then(function(){})}
+function handle(t){if(!t){retry();return}fails=0;$("meCard").classList.remove("hide");$("me").textContent=t;$("spin").style.display="block";
+ setTimeout(function(){$("spin").style.display="none";route(t)},500)}
+function route(t){var tr=T[L];
+ if(step==="problem"){if(t.split(/\s+/).length<2&&cat(t)==="other"){retry();return}C.prob=t;C.cat=cat(t);step="location";$("extra").classList.remove("hide");ask(tr.askL)}
+ else if(step==="location"){if(t.length<3&&!C.gps){ask(tr.noLoc);return}C.loc=t;step="details";ask(tr.askD)}
+ else if(step==="details"){C.det=wordIn(t,NO)&&t.split(/\s+/).length<3?tr.none2:t;showSum()}
+ else if(step==="confirm"){if(wordIn(t,YES)&&!wordIn(t,NO))submit();else if(wordIn(t,NO)){reject()}else ask(tr.yn)}}
+function showSum(){var tr=T[L];step="confirm";$("vC").textContent=tr.cat[C.cat]+" – "+C.prob;$("vL").textContent=locTxt();$("vD").textContent=C.det;$("sum").classList.remove("hide");$("sum").scrollIntoView({behavior:"smooth"});ask(tr.read(tr.cat[C.cat]+", "+C.prob,C.loc,C.det))}
+function reject(){$("sum").classList.add("hide");step="problem";ask(T[L].askAgain)}
+function load(){try{return JSON.parse(localStorage.getItem("jv")||"[]")}catch(x){return mem}}
+var mem=[];
+function save(a){mem=a;try{localStorage.setItem("jv",JSON.stringify(a))}catch(x){}}
+function submit(){if(step!=="confirm")return;step="done";var n="JV-DEMO-"+Math.floor(1000+Math.random()*9000);var a=load();a.unshift({ref:n,cat:C.cat,prob:C.prob,loc:locTxt(),det:C.det,gps:C.gps,thumb:C.thumb,t:new Date().toLocaleString()});lastRec={ref:n,cat:C.cat,prob:C.prob,loc:C.loc,det:C.det,gps:C.gps};save(a);
+ $("sum").classList.add("hide");$("extra").classList.add("hide");$("ref").textContent=n;$("done").classList.remove("hide");$("done").scrollIntoView({behavior:"smooth"});say(T[L].saved+n.split("").join(" ")).then(function(){})}
+function render(){var a=load(),el=$("list");el.textContent="";var tr=T[L||"en"];if(!a.length){el.textContent=tr.none;return}
+ a.forEach(function(c){var d=document.createElement("div");d.className="item";var b=document.createElement("strong");b.textContent=c.ref;var p=document.createElement("div");p.textContent=tr.cat[c.cat]+" · "+c.loc+(c.gps?" 📍":"");var s=document.createElement("div");s.style.color="var(--mu)";s.style.fontSize="14px";s.textContent=tr.stN+" · "+c.t;d.appendChild(b);d.appendChild(p);d.appendChild(s);if(c.thumb){var im=document.createElement("img");im.src=c.thumb;im.alt="";im.style.cssText="width:72px;border-radius:8px;margin-top:6px";d.appendChild(im)}el.appendChild(d)})}
+function tab(s){$("talk").classList.toggle("hide",s);$("stat").classList.toggle("hide",!s);$("tabTalk").setAttribute("aria-pressed",!s);$("tabStat").setAttribute("aria-pressed",s);if(s)render()}
+document.querySelectorAll(".langs button").forEach(function(b){b.onclick=function(){pickLang(b.dataset.l)}});
+$("mic").onclick=function(){if(listening){try{rec.stop()}catch(x){}return}if(step==="idle")return;listen()};
+$("yes").onclick=submit;$("no").onclick=reject;$("again").onclick=function(){var tr=T[L];say(tr.read(tr.cat[C.cat]+", "+C.prob,C.loc,C.det))};
+$("newC").onclick=start;$("tabTalk").onclick=function(){tab(false)};$("tabStat").onclick=function(){tab(true)};
+function sendTxt(){var v=$("txt").value.trim();if(!v)return;if(!L){var l=has(v,["kannada","ಕನ್ನಡ"])?"kn":has(v,["hindi","हिन्दी","हिंदी"])?"hi":"en";pickLang(l);$("txt").value="";return}$("txt").value="";if(step==="idle"||step==="done")return;handle(v)}
+$("send").onclick=sendTxt;
+function locTxt(){return C.loc+(C.gps?" (📍 "+C.gps.lat.toFixed(5)+", "+C.gps.lng.toFixed(5)+")":"")}
+function scale(im,w,q){var r=Math.min(1,w/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c.toDataURL("image/jpeg",q)}
+function toFile(u){var b=atob(u.split(",")[1]),n=b.length,a=new Uint8Array(n);while(n--)a[n]=b.charCodeAt(n);return new File([a],"complaint.jpg",{type:"image/jpeg"})}
+$("gps").onclick=function(){var x=X[L||"en"];if(!navigator.geolocation){err(x.nogps);return}$("gpsM").textContent=x.gpsWait;$("spin").style.display="block";
+navigator.geolocation.getCurrentPosition(function(p){$("spin").style.display="none";C.gps={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)};$("gpsM").textContent="📍 "+C.gps.lat.toFixed(5)+", "+C.gps.lng.toFixed(5)+" (±"+C.gps.acc+" m)";err("");
+if(step==="location"&&!C.loc){C.loc=x.gpsLoc;step="details";ask(T[L].askD)}else if(step==="confirm"){$("vL").textContent=locTxt()}},
+function(e){$("spin").style.display="none";$("gpsM").textContent="";err(e.code===1?x.gpsDeny:x.nogps)},{enableHighAccuracy:true,timeout:15000,maximumAge:0})};
+$("picB").onclick=function(){$("pic").click()};
+$("pic").onchange=function(){var f=this.files&&this.files[0],inp=this;if(!f)return;var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){C.photo=scale(im,900,.75);C.thumb=scale(im,240,.6);$("prev").src=C.photo;$("prev").classList.remove("hide");inp.value=""};im.onerror=function(){err("Could not read this photo.")};im.src=rd.result};rd.readAsDataURL(f)};
+$("wa").onclick=function(){var r=lastRec;if(!r)return;var x=X[L],txt=x.waMsg(T[L].cat[r.cat],r.prob,r.loc,r.det,r.gps,r.ref),n=$("wan").value.replace(/\D/g,"");try{localStorage.setItem("jvn",n)}catch(e){}
+var f=C.photo?toFile(C.photo):null;
+if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({text:txt,files:[f]}).catch(function(){});return}
+if(C.photo)$("doneM").textContent=x.photoNote;window.open("https://wa.me/"+n+"?text="+encodeURIComponent(txt),"_blank")};
+try{$("wan").value=localStorage.getItem("jvn")||""}catch(e){}$("txt").onkeydown=function(e){if(e.key==="Enter")sendTxt()};
+if(!SR){err("Voice input is not supported in this browser. Use Chrome on Android, or type below. · ಟೈಪ್ ಮಾಡಿ · टाइप करें")}
+})();
+</script>
+</body>
+</html>
